@@ -120,13 +120,8 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!an
 const nav=document.createElement('nav');nav.className='steps';nav.setAttribute('aria-label','分段瀏覽');
 const ic=u=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(u?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';
 nav.innerHTML='<button class="su" aria-label="上一段">'+ic(1)+'</button><span aria-hidden="true"></span><button class="sd" aria-label="下一段">'+ic(0)+'</button>';document.body.append(nav);
-const[u,n,d]=nav.children,secs=()=>[...document.querySelectorAll('main>section,main>.mar')].filter(s=>s!==st).map(s=>s.getBoundingClientRect().top+scrollY);
-const max=()=>R.scrollHeight-innerHeight;
-function jump(k){if(anim)return;if(zone()||k<0&&scrollY<=stop(N)+2)return step(k);
- const y=scrollY,L=secs(),vh=innerHeight;let t;
- if(k>0){t=L.find(v=>v>y+8);if(t===undefined)t=max();if(t>y+vh)t=y+vh*.82}
- else{t=[stop(N),...L].filter(v=>v<y-8).pop();if(t===undefined)t=stop(N);if(t<y-vh)t=y-vh*.82}
- go(Math.max(0,Math.min(max(),t)),750)}
+const[u,n,d]=nav.children;
+const jump=k=>step(k);
 u.onclick=()=>jump(-1);d.onclick=()=>jump(1);
-function ui(){const z=scrollY<stop(N)-innerHeight*.5,i=Math.min(N-1,near());nav.classList.toggle('in',z);n.textContent=z?(i+1)+' / '+N:'';u.disabled=scrollY<4;d.disabled=scrollY>max()-4}
+function ui(){const z=scrollY<stop(N)-innerHeight*.5,i=Math.min(N-1,near());nav.classList.toggle('in',z);nav.inert=!z;if(z)n.textContent=(i+1)+' / '+N;u.disabled=scrollY<4}
 document.fonts&&document.fonts.ready.then(ui);ui();idle=setTimeout(()=>{if(!anim&&zone()){cur=near();set(stop(cur));ui()}},400)})();

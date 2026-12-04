@@ -417,3 +417,11 @@ h1,h2,h3,.lit{font-family:var(--se);font-weight:600!important;letter-spacing:.05
 .stage{touch-action:pinch-zoom}
 @media(max-width:800px){.steps{bottom:calc(12px + env(safe-area-inset-bottom))}.cd{bottom:calc(80px + env(safe-area-inset-bottom))}}
 @media(max-width:800px) and (max-height:700px){.cd{padding:16px 20px 8px}.cd h2{font-size:25px}.cd p{font-size:15px;line-height:1.55}.cd li:nth-child(n+4){display:none}.cd li a{padding:5px 0}}
+.steps{left:50%;right:auto;transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}.steps.in{opacity:1;visibility:visible}
+@media(max-width:800px){
+.steps{padding:2px;gap:0;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 4px 14px #3a342620}
+.steps button{width:32px;height:32px;position:relative}.steps button:after{content:"";position:absolute;inset:-7px -6px}.steps svg{width:15px}.steps span{min-width:34px;font-size:12px}
+.cd{bottom:calc(58px + env(safe-area-inset-bottom))}
+.btn,.btn.lime,.btn.line,.btn.ghost{min-height:40px;padding:5px 20px;font-size:14.5px;letter-spacing:.06em}
+.join{padding:4px 13px;font-size:13.5px;line-height:1.7}.burger{width:42px;height:42px}.burger b{width:22px}.logo i{width:92px;height:37px}
+}
