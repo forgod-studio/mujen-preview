@@ -81,3 +81,52 @@ const list=$('#list');if(list)addEventListener('DOMContentLoaded',()=>{const A=w
  const hs=()=>pick(location.hash==='#camp'?'camp':'');addEventListener('hashchange',hs);hs()});
 })();
 ;(()=>{const s=document.querySelector('.story');if(!s)return;const f=()=>document.body.classList.toggle('past',s.getBoundingClientRect().bottom<90);addEventListener('scroll',f,{passive:true});f()})();
+/* 一段式：滑一下走一幕；上下箭頭 */
+;(()=>{const st=document.querySelector('.story');if(!st)return;
+const R=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,N=5;
+const top0=()=>st.getBoundingClientRect().top+scrollY,stop=i=>i>=N?top0()+st.offsetHeight:top0()+(st.offsetHeight-innerHeight)*i/(N-1);
+const near=()=>{let b=0,d=1e9;for(let i=0;i<=N;i++){const e=Math.abs(scrollY-stop(i));if(e<d){d=e;b=i}}return b};
+const zone=()=>scrollY<stop(N)-2,set=y=>window.scrollTo({top:y,behavior:'instant'});
+let anim=0,cur=near(),touching=false,idle;
+function go(y,ms,done){if(anim)return;const a=scrollY,d=y-a;if(Math.abs(d)<1){done&&done();return}
+ if(calm){set(y);ui();done&&done();return}
+ anim=1;const t0=performance.now();let ended=0;const end=()=>{if(ended)return;ended=1;set(y);anim=0;ui();done&&done()};
+ const f=n=>{if(ended)return;const t=Math.min(1,Math.max(0,(n-t0)/ms)),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;set(a+d*e);t<1?requestAnimationFrame(f):end()};requestAnimationFrame(f);setTimeout(end,ms+400)}
+const to=i=>{cur=Math.max(0,Math.min(N,i));go(stop(cur),cur===N?850:1050)};
+const step=d=>{if(anim)return;to(near()+d)};
+/* 進入故事區：擋掉連續捲動 */
+let lastW=0,held=false,peak=0;
+addEventListener('wheel',e=>{if(R.classList.contains('mo')||document.body.classList.contains('mo')||e.ctrlKey)return;
+ const up=e.deltaY<0,inz=zone()||(up&&scrollY<=stop(N)+2);const now=performance.now(),q=now-lastW;lastW=now;
+ if(!inz&&!anim&&!(held&&q<140)){held=false;return}
+ e.preventDefault();const v=Math.abs(e.deltaY);
+ if(q>140)held=false;else if(held&&!anim&&v>peak*1.8+12)held=false;
+ peak=held?peak*.96:v;
+ if(anim||held||v<3)return;held=true;peak=v;step(up?-1:1)},{passive:false});
+let ty=0,tx=0,tm=false;
+addEventListener('touchstart',e=>{touching=true;ty=e.touches[0].clientY;tx=e.touches[0].clientX;tm=e.touches.length===1&&zone()&&st.contains(e.target)},{passive:true});
+addEventListener('touchmove',e=>{if(tm&&e.touches.length===1&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('touchend',e=>{touching=false;if(!tm)return;tm=false;const c=e.changedTouches[0],dy=ty-c.clientY;if(Math.abs(dy)>36&&Math.abs(dy)>Math.abs(tx-c.clientX))step(dy>0?1:-1)},{passive:true});
+addEventListener('touchcancel',()=>{touching=tm=false},{passive:true});
+addEventListener('keydown',e=>{if(e.altKey||e.metaKey||e.ctrlKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||R.classList.contains('mo')||document.body.classList.contains('mo'))return;
+ const k=e.key,sp=k===' '&&!/^(A|BUTTON)$/.test(e.target.tagName),d=k==='ArrowDown'||k==='PageDown'||sp&&!e.shiftKey?1:k==='ArrowUp'||k==='PageUp'||sp&&e.shiftKey?-1:0;
+ if(!d||!(zone()||d<0&&scrollY<=stop(N)+2))return;e.preventDefault();step(d)});
+/* 從下方滑回來或拖捲軸：停住並對齊最近一幕；衝進來時先煞車 */
+let py=scrollY;addEventListener('scroll',()=>{const y=scrollY;ui();
+ if(!anim&&!touching&&y<py&&py>=stop(N)-2&&y<stop(N)-2){py=y;R.style.overflow='hidden';go(stop(N-1),700,()=>{R.style.overflow='';cur=N-1});held=true;return}
+ py=y;clearTimeout(idle);idle=setTimeout(()=>{if(!anim&&!touching&&zone()){const i=near();if(Math.abs(scrollY-stop(i))>2){cur=i;go(stop(i),450)}}},160)},{passive:true});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!anim&&scrollY<stop(N)-innerHeight*.5)set(stop(Math.min(cur,N-1)))},120)});
+/* 箭頭 */
+const nav=document.createElement('nav');nav.className='steps';nav.setAttribute('aria-label','分段瀏覽');
+const ic=u=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(u?'M5 15l7-7 7 7':'M5 9l7 7 7-7')+'"/></svg>';
+nav.innerHTML='<button class="su" aria-label="上一段">'+ic(1)+'</button><span aria-hidden="true"></span><button class="sd" aria-label="下一段">'+ic(0)+'</button>';document.body.append(nav);
+const[u,n,d]=nav.children,secs=()=>[...document.querySelectorAll('main>section,main>.mar')].filter(s=>s!==st).map(s=>s.getBoundingClientRect().top+scrollY);
+const max=()=>R.scrollHeight-innerHeight;
+function jump(k){if(anim)return;if(zone()||k<0&&scrollY<=stop(N)+2)return step(k);
+ const y=scrollY,L=secs(),vh=innerHeight;let t;
+ if(k>0){t=L.find(v=>v>y+8);if(t===undefined)t=max();if(t>y+vh)t=y+vh*.82}
+ else{t=[stop(N),...L].filter(v=>v<y-8).pop();if(t===undefined)t=stop(N);if(t<y-vh)t=y-vh*.82}
+ go(Math.max(0,Math.min(max(),t)),750)}
+u.onclick=()=>jump(-1);d.onclick=()=>jump(1);
+function ui(){const z=scrollY<stop(N)-innerHeight*.5,i=Math.min(N-1,near());nav.classList.toggle('in',z);n.textContent=z?(i+1)+' / '+N:'';u.disabled=scrollY<4;d.disabled=scrollY>max()-4}
+document.fonts&&document.fonts.ready.then(ui);ui();idle=setTimeout(()=>{if(!anim&&zone()){cur=near();set(stop(cur));ui()}},400)})();
